@@ -1,0 +1,2 @@
+Symlinks to ../../skills/<name> land here as each skill is added.
+Codex discovers skills at repo scope from .agents/skills and follows symlinks.
