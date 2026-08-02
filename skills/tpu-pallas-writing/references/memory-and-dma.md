@@ -54,7 +54,7 @@ The fix is always the same shape: allocate a VMEM scratch of the right shape and
 into it, wait, then use it. If you find yourself writing that boilerplate for a regular
 pattern, you wanted a plain `BlockSpec` instead.
 
-Note that `copy.start()` and `copy.wait()` must be called on the *same* copy object. Building
+`copy.start()` and `copy.wait()` must be called on the *same* copy object. Building
 two `make_async_copy` objects with identical arguments and calling `.start()` on one and
 `.wait()` on the other happens to work in current JAX because the descriptor is
 value-identical, but it is fragile and reads badly — bind it to a name.
