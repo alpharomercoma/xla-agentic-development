@@ -125,7 +125,10 @@ def normalize(chip: str) -> str | None:
     if not chip:
         return None
     c = chip.strip().lower().replace("_", "-")
-    c = re.sub(r"[-]?\d+$", "", c)  # v6e-8 -> v6e, v5litepod-16 -> v5litepod
+    # Strip a trailing slice-size suffix, which is always hyphen-separated:
+    # v6e-8 -> v6e, v5litepod-16 -> v5litepod. The hyphen is required, or "v4"
+    # would lose its own digit and become "v".
+    c = re.sub(r"-\d+$", "", c)
     c = c.rstrip("-")
     if c in GENERATIONS:
         return c
