@@ -142,15 +142,24 @@ a chip can be 100% busy doing entirely vector work.
 
 ## What lands on disk
 
+A capture writes exactly **two** files:
+
 ```
-/tmp/profile/plugins/profile/<timestamp>/
-    <host>.xplane.pb            the primary artifact; everything else derives from it
-    <host>.trace.json.gz        Chrome Trace Event format
-    ...
+/tmp/profile/plugins/profile/<session>/
+    <host>.xplane.pb            the only real artifact
+    <host>.trace.json.gz        Chrome Trace Event format, for chrome://tracing
 ```
 
-`xplane.pb` is the one that matters — the other files and every UI tool are derived from
-it. Keep it if you keep anything.
+**`xplane.pb` is the profile.** All 22 XProf tools — overview, roofline, op profile,
+memory viewer — are computed from it lazily when requested and cached in
+`.cached_tools.json`. Modern XProf does not even read `trace.json.gz`.
+
+If you have seen a profile directory full of `.overview_page.pb`, `.kernel_stats.pb`,
+`.input_pipeline.pb` and similar, that is the **TensorFlow 2.x layout and it is gone**.
+Do not write tooling against it.
+
+The `<session>` directory name is a timestamp of the form `YYYY_MM_DD_HH_MM_SS`, and you
+will need it to address the profile from the XProf CLI.
 
 ## Handing off
 
