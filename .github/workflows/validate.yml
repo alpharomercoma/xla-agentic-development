@@ -22,6 +22,9 @@ jobs:
       - name: Check skill frontmatter matches directory name
         run: python3 .github/scripts/check_skill_names.py
 
+      - name: Check generated hardware tables are not stale
+        run: python3 .github/scripts/gen_generations_doc.py --check
+
       - name: Check Codex symlinks resolve
         run: |
           fail=0
