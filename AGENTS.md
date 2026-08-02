@@ -16,10 +16,14 @@ or just describe the task and let description matching route you.
 | `tpu-pallas-writing` | Writing or modifying a custom TPU kernel |
 | `tpu-pallas-debugging` | A Pallas kernel won't compile, hangs, or returns wrong numbers |
 | `tpu-pallas-docs` | Looking up a Pallas API or TPU hardware detail |
-| `tpu-profiling` | Capturing an XProf trace |
+| `tpu-profiling` | Capturing an XProf trace, for JAX or PyTorch/XLA |
 | `tpu-profile-analysis` | Deciding where time actually goes |
-| `tpu-hlo-artifacts` | Inspecting what XLA compiled |
+| `tpu-hlo-artifacts` | Inspecting what XLA compiled, and static FLOP counts |
 | `tpu-torch-xla-lowering` | PyTorch/XLA is slow, recompiling, or falling back to CPU |
+
+Agents: `tpu-pallas-agent` (entry point), `tpu-pallas-writer-agent`,
+`tpu-pallas-debugger-agent`, `tpu-performance-agent`. Claude Code reads them from
+`agents/*.md`; Codex reads the TOML equivalents in `.codex/agents/`.
 
 ## Facts that override stale training data
 
@@ -39,6 +43,11 @@ TPU generally:
   consecutive iterations skips the HBM fetch — that is the accumulation idiom, not a
   race.
 - **f32 matmul silently rounds through bf16** unless higher precision is requested.
+- **An XProf capture writes exactly two files** (`xplane.pb` and `trace.json.gz`). The
+  multi-file TensorFlow 2.x profile layout no longer exists; do not write tooling against
+  it.
+- **`aten::` counters in a torch_xla metrics report are CPU fallbacks** — host round-trips
+  inside the device graph, and the first thing to fix.
 
 ## Contributing
 

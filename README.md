@@ -46,9 +46,10 @@ repo scope.
 | [`tpu-pallas-writing`](skills/tpu-pallas-writing/SKILL.md) | Writing or modifying a custom TPU kernel |
 | [`tpu-pallas-debugging`](skills/tpu-pallas-debugging/SKILL.md) | A kernel will not compile, hangs, or returns wrong numbers |
 | [`tpu-pallas-docs`](skills/tpu-pallas-docs/SKILL.md) | Looking up a Pallas API or a TPU hardware figure |
-
-Profiling, HLO artifact inspection, and PyTorch/XLA lowering diagnosis are in progress —
-see [the roadmap](#roadmap).
+| [`tpu-profiling`](skills/tpu-profiling/SKILL.md) | Capturing an XProf trace, for JAX or PyTorch/XLA |
+| [`tpu-profile-analysis`](skills/tpu-profile-analysis/SKILL.md) | Deciding where time actually goes |
+| [`tpu-hlo-artifacts`](skills/tpu-hlo-artifacts/SKILL.md) | Inspecting what XLA compiled, and static FLOP counts |
+| [`tpu-torch-xla-lowering`](skills/tpu-torch-xla-lowering/SKILL.md) | PyTorch/XLA is slow, recompiling, or falling back to CPU |
 
 ## Agents
 
@@ -57,6 +58,7 @@ see [the roadmap](#roadmap).
 | [`tpu-pallas-agent`](agents/tpu-pallas-agent.md) | Entry point. Routes between writing, debugging, profiling, and documentation. |
 | [`tpu-pallas-writer-agent`](agents/tpu-pallas-writer-agent.md) | Authoring only. Checks upstream first, verifies, does not tune. |
 | [`tpu-pallas-debugger-agent`](agents/tpu-pallas-debugger-agent.md) | Triage, fix, bounded at ten attempts, then reports. |
+| [`tpu-performance-agent`](agents/tpu-performance-agent.md) | Measures and diagnoses. Read-only, so it cannot report an applied fix as a measured one. |
 
 ## What it actually knows
 
@@ -76,6 +78,10 @@ The value is in the facts that are easy to get wrong:
   that tells it apart from a real bug.
 - **`aten::` counters in a torch_xla metrics report mean CPU fallback** — a host
   round-trip inside your device graph.
+- **XProf ships an undocumented JSON CLI** that is the real programmatic path into a
+  profile, along with a bug that breaks every invocation (session ids get coerced to
+  integers) and a tool that looks authoritative but registers one rule in open-source
+  builds. All three are handled.
 - **The Cloud TPU API is deprecated and unsupported on tpu7x+**; TorchTPU is announced but
   unreleased; JetStream, optimum-tpu, and torchprime are archived.
 
@@ -93,8 +99,8 @@ and what has not. Nothing in this repository is claimed as tested that was not.
 
 | Phase | Contents |
 |---|---|
-| **v0.1** (current) | Environment, provisioning, Pallas writing and debugging, docs corpus |
-| v0.2 | XProf profiling and analysis, HLO artifacts, PyTorch/XLA lowering |
+| v0.1 | Environment, provisioning, Pallas writing and debugging, docs corpus |
+| **v0.2** (current) | XProf profiling and analysis, HLO artifacts, PyTorch/XLA lowering |
 | v0.3 | Model porting (vLLM TPU) and staged numerical-equivalence verification |
 
 ## Relationship to Neuron
