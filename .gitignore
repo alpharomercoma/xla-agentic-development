@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+
+# XLA / TPU artifacts
+xla_dump/
+*.hlo
+*.hlo.txt
+*.pb
+/tmp/
+profile/
+*.xplane.pb
+*.trace.json.gz
+plugins/profile/
+
+# Local, machine-specific configuration
+.claude/*.local.md
+.env
