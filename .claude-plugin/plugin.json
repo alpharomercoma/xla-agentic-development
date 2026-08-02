@@ -1,0 +1,25 @@
+{
+  "name": "xla-agentic-development",
+  "displayName": "XLA Agentic Development (Google TPU)",
+  "description": "Agents and skills for Google TPU development: Pallas kernel authoring and debugging, XProf profiling and roofline analysis, HLO artifact inspection, and PyTorch/XLA lowering diagnosis. Covers JAX and PyTorch/XLA equally.",
+  "author": {
+    "name": "Alpha Romer Coma",
+    "email": "alphacoma18@gmail.com",
+    "url": "https://github.com/alpharomercoma"
+  },
+  "homepage": "https://github.com/alpharomercoma/xla-agentic-development",
+  "repository": "https://github.com/alpharomercoma/xla-agentic-development",
+  "license": "Apache-2.0",
+  "keywords": [
+    "tpu",
+    "xla",
+    "pallas",
+    "jax",
+    "torch-xla",
+    "xprof",
+    "mosaic",
+    "kernel",
+    "profiling",
+    "openxla"
+  ]
+}

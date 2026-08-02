@@ -1,0 +1,19 @@
+{
+  "name": "alpharomercoma",
+  "owner": {
+    "name": "Alpha Romer Coma",
+    "email": "alphacoma18@gmail.com",
+    "url": "https://github.com/alpharomercoma"
+  },
+  "description": "Plugins for accelerator and compiler engineering.",
+  "plugins": [
+    {
+      "name": "xla-agentic-development",
+      "source": "./",
+      "description": "Agents and skills for Google TPU development with Pallas, XLA, and XProf. Covers JAX and PyTorch/XLA equally.",
+      "category": "development",
+      "tags": ["tpu", "xla", "pallas", "jax", "profiling", "kernels"],
+      "author": { "name": "Alpha Romer Coma" }
+    }
+  ]
+}
