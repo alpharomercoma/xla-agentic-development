@@ -26,36 +26,43 @@ gcloud auth application-default login \
   --scopes=openid,https://www.googleapis.com/auth/cloud-platform,\
 https://www.googleapis.com/auth/userinfo.email,\
 https://www.googleapis.com/auth/colaboratory
+colab whoami                          # confirm the scopes took
 ```
 
 The package is `google-colab-cli`; the binary is `colab`. Requires Python ≥ 3.12, and
 Linux or macOS — Windows is unsupported.
 
-**All four auth scopes are required.** Missing the `colaboratory` scope is the most common
-setup failure, and it surfaces as an opaque permission error rather than a clear message.
+**All four scopes are load-bearing.** Missing `colaboratory` gives a 403 on the keep-alive
+RPC; missing `userinfo.email` gives a 401 on the session backend. Pass `--auth=adc`
+explicitly rather than relying on the default, which the CLI's help and its bundled skill
+disagree about.
 
 Do not confuse this with `colab-cli` (unofficial, last released 2020, only uploads
 notebooks) or `google-colab` (the in-notebook library).
 
 ## Running something
 
-One-shot, the right default for an agent — creates, runs, cleans up:
+One-shot, the right default for an agent — creates, runs, cleans up even on failure:
 
 ```bash
-colab run --tpu v6e1 --timeout 1800 train.py
+colab --auth=adc run --tpu v6e1 train.py
 ```
 
-Persistent session, when you want kernel state to survive across calls:
+Persistent session, when kernel state should survive across calls. State really does
+persist: imports, loaded weights, and compiled functions from one `exec` are live in the
+next, which matters because JAX compilation is expensive.
 
 ```bash
-colab new -s work --tpu v6e1
+colab --auth=adc new -s work --tpu v6e1
+trap 'colab stop -s work' EXIT                    # do not leak a billable VM
 colab exec -s work --timeout 1800 -f setup.py
-colab exec -s work --timeout 1800 -f train.py     # state from setup.py still live
-colab stop -s work
+colab exec -s work --timeout 1800 -f train.py     # setup.py state still live
 ```
 
 Exit codes propagate. `colab run` puts its own chatter on stderr and your script's output
-on stdout, so redirect accordingly.
+on stdout, so `colab run job.py > out.txt` captures only the script.
+
+Need a package on the VM? `colab install -s work jax` rather than a shell escape.
 
 ## Sharp edges
 
@@ -80,13 +87,12 @@ a forgotten session does not quietly die.
 **`400` means no entitlement, not a bug.** Accelerator availability is tier-gated and many
 accounts get CPU only. Do not retry-loop; report it and suggest a paid tier or a fallback.
 
-**Never invoke `colab repl`, `colab console`, `colab auth`, or `colab drivemount` from an
-agent.** They require a TTY and will hang.
+**Never invoke `colab repl`, `colab console`, `colab auth`, or `colab drivemount`
+interactively from an agent.** They expect a TTY and will hang. Note that `colab auth`
+injects VM-side GCP credentials for notebook code — it never fixes a CLI 401 or 403.
 
-**SSH is ToS-restricted on free accounts.** `colab ssh` is officially supported and works
-well with `--proxy-mode` for IDE remote development, but Colab's terms disallow remote
-shell access for free-tier users without a positive compute-unit balance. The restriction
-lifts on a paid plan. Prefer `colab exec` regardless — it is simpler and unambiguous.
+**Isolate parallel agents** with `colab --config /tmp/agent-a.json`, or two agents will
+contend over the shared session-state file.
 
 **Colab Enterprise has no TPU.** Its `gcloud colab` accelerator enum is GPU-only
 (T4, L4, V100, A100). Do not route a TPU request there.
