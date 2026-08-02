@@ -66,15 +66,14 @@ unmatched `start()` is a device hang that surfaces as a timeout with no useful m
 extra `wait()` is a hang too. Neither is diagnosable from the error text.
 
 Two habits keep this manageable. Bind each copy to a variable and keep start/wait in the same
-lexical scope wherever possible. And when a copy must be started in one grid step and waited
-in the next, comment the pairing explicitly — that is the pattern most likely to lose a wait
-under later editing.
+lexical scope wherever possible; and when a copy must be started in one grid step and waited
+in the next, comment the pairing explicitly, since that is the pattern most likely to lose a
+wait under later editing.
 
-Use `pltpu.sync_copy(src, dst)` when you do not intend to overlap anything. It is start plus
-wait, cannot be mismatched, and is the right choice for a one-off prologue copy.
-
-`pltpu.InterpretParams` on CPU catches unmatched semaphores and races before you burn a
-device timeout. Details in `tpu-pallas-debugging`.
+Use `pltpu.sync_copy(src, dst)` when you do not intend to overlap anything — it is start plus
+wait, cannot be mismatched, and is right for a one-off prologue copy. `pltpu.InterpretParams`
+on CPU catches unmatched semaphores and races before you burn a device timeout; see
+`tpu-pallas-debugging`.
 
 ## Scratch buffers
 
@@ -122,7 +121,7 @@ sum(block_bytes * buffer_count) + scratch_bytes  <=  VMEM(generation)
 
 `buffer_count` is 2 unless you raised it. Per-core VMEM: **v4 = 16 MiB** (plus ~128 MiB of
 CMEM, which Pallas does not expose as a block target), **v5e = 128 MiB**, **v5p = 64 MiB**,
-**v6e = 128 MiB**, **tpu7x = 64 MiB**. Note that v5p has *less* VMEM than v5e despite being
+**v6e = 128 MiB**, **tpu7x = 64 MiB**. v5p has *less* VMEM than v5e despite being
 the larger chip — a kernel tuned on v5e can overflow on v5p.
 
 Worked example, a bf16 matmul with an f32 accumulator at `bm = bn = bk = 1024`:
@@ -156,12 +155,10 @@ temporaries, so a budget that comes to exactly VMEM will not compile. Aim to lan
 
 The single most common self-inflicted slowdown is round-tripping an intermediate through
 HBM. If two operations are fused into one kernel, the intermediate should never leave VMEM —
-that is the entire reason for writing the fused kernel. Two symptoms that it is leaking:
-
-- The intermediate appears in `out_shape` "for debugging" and was never removed. Every
-  element then costs a write and a read at HBM bandwidth.
-- The kernel was split into two `pallas_call`s to make it easier to test. Fine while
-  developing; the merge must actually happen before you claim a fusion win.
+that is the entire reason for writing the fused kernel. It leaks in two ways: the
+intermediate is left in `out_shape` after being added there "for debugging", or the kernel
+was split into two `pallas_call`s to make it easier to test and never merged back. Both are
+fine while developing and neither may be claimed as a fusion win.
 
 The bandwidth arithmetic makes this concrete. On v6e (1638 GBps), writing and re-reading a
 1 GiB intermediate costs about 1.3 ms of pure HBM time. If the fused arithmetic takes less

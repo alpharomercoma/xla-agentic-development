@@ -14,11 +14,10 @@ Decline, or at least push back, when:
 
 - **The op already lowers to a single efficient HLO.** `softmax`, `layer_norm`, `matmul`,
   `gelu`, `scaled_dot_product_attention` all do. Profile before assuming otherwise.
-- **The chain is purely elementwise.** XLA's fusion covers this. A kernel adds nothing except
-  a fixed call overhead and a maintenance burden.
-- **An upstream Pallas kernel exists.** `flash_attention`, `splash_attention`,
-  `paged_attention`, GMM/megablox, `ragged_paged_attention_v2`, and tokamax's autotuned
-  kernels are all tuned harder than a first draft will be.
+- **The chain is purely elementwise.** XLA's fusion covers this; a kernel adds only call
+  overhead and maintenance burden.
+- **An upstream Pallas kernel exists.** See the list in `SKILL.md`; all of them are tuned
+  harder than a first draft will be.
 - **The bottleneck has not been measured.** "This layer feels slow" is not a kernel
   justification. Get a profile first; see `tpu-profiling`.
 

@@ -5,15 +5,10 @@ drop-in library code — the constants must come from the target generation.
 
 ## Check upstream before writing any of these
 
-`jax/experimental/pallas/ops/tpu/` already contains tuned `matmul`, `flash_attention`,
-`splash_attention`, `megablox`, `paged_attention`, and `ragged_paged_attention`.
-[openxla/tokamax](https://github.com/openxla/tokamax) adds autotuned attention and ragged
-dot. `torch_xla.experimental.custom_kernel` exposes `flash_attention`,
-`torch.ops.xla.paged_attention`, GMM, and `ragged_paged_attention_v2`.
-
-**This applies most strongly to attention.** The flash-attention outline below exists so you
-can read and modify a real one, not so you can ship a hand-written replacement. A hand-written
-attention kernel that is slower than `splash_attention` is not a deliverable.
+The upstream kernel list is in `SKILL.md` and in `SOURCES.md`. It applies most strongly to
+attention: the flash-attention outline below exists so you can read and modify a real one,
+not so you can ship a hand-written replacement. A hand-written attention kernel that is
+slower than `splash_attention` is not a deliverable.
 
 ## Blocked matmul with K accumulation
 
@@ -80,9 +75,8 @@ pl.pallas_call(
 **Tiling rationale.** The block holds a whole row, so max and sum are in-register reductions
 with no extra HBM traffic and no grid axis for the reduction. `br` is chosen so `br * C *
 4 bytes * 2 buffers * 2 (in and out)` fits comfortably in VMEM. This only works while `C`
-fits; when it does not, you need the online form below.
-
-If `x` is integer, cast to f32 first — integer reductions are unsupported.
+fits; when it does not, you need the online form below. If `x` is integer, cast to f32
+first — integer reductions are unsupported.
 
 ## Layernorm and RMSNorm
 
@@ -105,16 +99,15 @@ in_specs = [
 
 **Tiling rationale.** The gain vector's `index_map` returns a constant, so every row block
 sees the same block and the fetch is elided after the first step — broadcasting costs one
-transfer for the whole grid. Layernorm is the same with a mean subtraction added and a bias
-term; the variance must be computed in f32 regardless of the input dtype, because a bf16
-sum of squares over a few thousand elements loses too much.
+transfer for the whole grid. Layernorm adds a mean subtraction and a bias term; the variance
+must be computed in f32 regardless of input dtype, because a bf16 sum of squares over a few
+thousand elements loses too much.
 
 ## Elementwise fusion
 
 The case where a Pallas kernel is most often *unnecessary* — XLA fuses elementwise chains
-well on its own. Write one when the chain crosses a boundary XLA will not fuse across, such
-as a reduction in the middle, or when you want to keep an intermediate in VMEM that XLA is
-materializing to HBM.
+well on its own. Write one only when the chain crosses a boundary XLA will not fuse across,
+or to keep an intermediate in VMEM that XLA is materializing to HBM.
 
 ```python
 def fused_kernel(x_ref, w_ref, b_ref, o_ref):

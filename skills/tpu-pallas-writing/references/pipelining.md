@@ -22,14 +22,13 @@ compute units idle waiting on DMA — a **starved** pipeline.
 cost: three buffers on a 4 MiB block is 12 MiB instead of 8 MiB.
 
 Raise it when the fetch latency for one block exceeds the compute time for one block by more
-than the pipeline can absorb with a single lookahead. Two situations produce that:
-
-- **Small blocks with long dependency chains.** If each grid step's compute is short, one
-  block of lookahead is not enough runway to cover DMA latency. Prefer growing the block
-  first — larger blocks improve arithmetic intensity *and* give the pipeline more time — and
-  only raise the buffer count when VMEM or the problem shape prevents growing further.
-- **Irregular transfer sizes.** When some blocks are much larger than others (ragged inputs,
-  variable sequence lengths), a deeper queue smooths the variance.
+than a single lookahead can absorb. Two situations produce that. **Small blocks with long
+dependency chains**: when each grid step's compute is short, one block of lookahead is not
+enough runway to cover DMA latency — prefer growing the block first, since larger blocks
+improve arithmetic intensity *and* give the pipeline more time, and raise the buffer count
+only when VMEM or the problem shape prevents growing further. **Irregular transfer sizes**:
+when some blocks are much larger than others (ragged inputs, variable sequence lengths), a
+deeper queue smooths the variance.
 
 Do not raise it as a reflex. Three buffers on a kernel that was never starved just costs
 50% more VMEM for the affected operands, which may force the blocks back down and make things
@@ -55,15 +54,11 @@ HBM bandwidth by generation, for the numerator: **v4 = 1200**, **v5e = 800**, **
 **v6e = 1638**, **tpu7x = 7380** GBps. These are vendor peaks — use them for ratios, not to
 claim an attainable rate.
 
-Symptoms that point at the pipeline rather than at the arithmetic:
-
-- Step time is nearly independent of block size over a range where FLOPs per step is growing
-  quadratically. That is fetch-dominated.
-- The first few grid steps are much slower than steady state and the grid is short. The
-  pipeline prologue is not being amortized; the grid has too many steps of too little work,
-  or too few steps to reach steady state.
-- Adding a second consumer of an already-fetched block costs nothing. That is idle compute
-  under a saturated fetch stream.
+Three symptoms point at the pipeline rather than the arithmetic. Step time nearly independent
+of block size over a range where FLOPs per step grows quadratically is fetch-dominated. A
+short grid whose first steps are much slower than steady state is failing to amortize the
+prologue. And a second consumer of an already-fetched block costing nothing means there is
+idle compute under a saturated fetch stream.
 
 Actual attribution needs a profile; see `tpu-profiling`. Do not report a pipeline diagnosis
 from arithmetic alone.
@@ -88,13 +83,10 @@ and only then consider trading block size for depth.
 
 `pltpu.emit_pipeline` builds a pipeline *inside* a kernel body, over a dimension the outer
 grid does not cover. Reach for it when the outer grid is already committed to something the
-inner iteration cannot join:
-
-- The outer level is `pl.core_map` over cores.
-- The kernel receives `pl.ANY` refs and you want the same block-and-double-buffer machinery
-  against HBM refs manually.
-- The inner iteration count or block mapping depends on outer-loop state in a way a single
-  flat grid would have to over-approximate.
+inner iteration cannot join: the outer level is `pl.core_map` over cores, or the kernel
+receives `pl.ANY` refs and you want the block-and-double-buffer machinery against them, or
+the inner block mapping depends on outer-loop state that a flat grid would have to
+over-approximate.
 
 ```python
 def outer_kernel(x_hbm, o_hbm):
