@@ -1,0 +1,67 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON syntax
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" \
+              || { echo "::error file=$f::invalid JSON"; fail=1; }
+          done < <(find . -path ./.git -prune -o -name '*.json' -print)
+          exit $fail
+
+      - name: Check skill frontmatter matches directory name
+        run: python3 .github/scripts/check_skill_names.py
+
+      - name: Check Codex symlinks resolve
+        run: |
+          fail=0
+          for d in skills/*/; do
+            name=$(basename "$d")
+            link=".agents/skills/$name"
+            if [ ! -L "$link" ]; then
+              echo "::error::missing Codex symlink $link (run: ln -s ../../skills/$name $link)"
+              fail=1
+            elif [ ! -e "$link" ]; then
+              echo "::error::broken Codex symlink $link"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          find . -name '*.sh' -not -path './.git/*' -print0 \
+            | xargs -0 --no-run-if-empty shellcheck
+      - name: Hook scripts are executable
+        run: |
+          fail=0
+          for f in hooks/scripts/*.sh; do
+            [ -x "$f" ] || { echo "::error file=$f::not executable; a hook that is not +x silently no-ops"; fail=1; }
+          done
+          exit $fail
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pipx install ruff
+      - run: ruff check .
+      - run: ruff format --check .
